@@ -63,3 +63,40 @@ func GetAllEvents() ([]Event, error) {
 	return events, nil
 
 }
+
+func GetEventByID(id int64) (*Event, error) {
+	query := "SELECT * FROM events WHERE id = ?"
+	row := db.DB.QueryRow(query, id)
+	var event Event
+	err := row.Scan(&event.ID, &event.Name, &event.Description, &event.Location, &event.DateTime, &event.UserID)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &event, nil
+}
+
+func DeleteEventById(ID int64) error {
+	query := "DELETE FROM events WHERE id = ?"
+	_, err := db.DB.Exec(query, ID)
+	return err
+
+}
+
+func (event Event) UpdateEvent() error {
+	query := `
+	UPDATE events 
+	SET name = ?, description = ?, location = ?, dateTime = ?, user_id = ?
+	WHERE id =?
+	`
+	stmt, err := db.DB.Prepare(query)
+	if err != nil {
+		return err
+	}
+
+	defer stmt.Close()
+	_, err = stmt.Exec(event.Name, event.Description, event.Location, event.DateTime, event.UserID, event.ID)
+	return err
+
+}
