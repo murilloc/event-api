@@ -51,15 +51,10 @@ func deleteEvent(context *gin.Context) {
 		return
 	}
 
-	if err != nil {
-		context.JSON(http.StatusInternalServerError, gin.H{"message": "Could not fetch event."})
-		return
-	}
+	err = event.DeleteEventById()
 
-	err = models.DeleteEventById(event.ID)
-
-	if err != nil {
-		context.JSON(http.StatusInternalServerError, gin.H{"message": "Could not delete event."})
+	if errors.Is(err, sql.ErrNoRows) {
+		context.JSON(http.StatusNotFound, gin.H{"message": "Coult note delete the event."})
 		return
 	}
 
