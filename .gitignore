@@ -23,3 +23,6 @@ coverage.out
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Banco de dados SQLite local
+api.db
