@@ -1,6 +1,8 @@
 package models
 
 import (
+	"errors"
+
 	"github.com/murilloc/event-api/db"
 	"github.com/murilloc/event-api/utils"
 )
@@ -21,7 +23,7 @@ func (u *User) Save() error {
 
 	defer stmt.Close()
 
-	hashedPassword,err := utils.HashPassword(u.Password)
+	hashedPassword, err := utils.HashPassword(u.Password)
 	if err != nil {
 		return err
 	}
@@ -36,4 +38,24 @@ func (u *User) Save() error {
 	u.ID = userId
 
 	return err
+}
+
+func (u User) ValidateCredentials() error {
+	query := "SELECT password FROM users WHERE email = ?"
+	row := db.DB.QueryRow(query, u.Email)
+	var retrievePassword string
+	err := row.Scan(&retrievePassword)
+
+	if err != nil {
+		return errors.New("Invalid credentials, verify and try again.")
+	}
+
+	passwordIsValid := utils.CheckPassword(u.Password, retrievePassword)
+
+	if !passwordIsValid {
+		return errors.New("Invalid credentials, verify and try again.")
+	}
+
+	return nil
+
 }
