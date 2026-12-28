@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/murilloc/event-api/models"
+	"github.com/murilloc/event-api/utils"
 )
 
 func getEvent(context *gin.Context) {
@@ -15,19 +16,19 @@ func getEvent(context *gin.Context) {
 	eventId, err := strconv.ParseInt(context.Param("id"), 10, 64)
 
 	if err != nil {
-		context.JSON(http.StatusBadRequest, gin.H{"message": "Could not parse event ID."})
+		respondMessage(context, http.StatusBadRequest, msgInvalidEventID)
 		return
 	}
 
 	event, err := models.GetEventByID(eventId)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		context.JSON(http.StatusNotFound, gin.H{"message": "Event not found."})
+		respondMessage(context, http.StatusNotFound, msgEventNotFound)
 		return
 	}
 
 	if err != nil {
-		context.JSON(http.StatusInternalServerError, gin.H{"message": "Could not fetch event."})
+		respondMessage(context, http.StatusInternalServerError, msgFetchEventFailed)
 		return
 	}
 
@@ -40,25 +41,30 @@ func deleteEvent(context *gin.Context) {
 	eventId, err := strconv.ParseInt(context.Param("id"), 10, 64)
 
 	if err != nil {
-		context.JSON(http.StatusBadRequest, gin.H{"message": "Could not parse event ID."})
+		respondMessage(context, http.StatusBadRequest, msgInvalidEventID)
 		return
 	}
 
 	event, err := models.GetEventByID(eventId)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		context.JSON(http.StatusNotFound, gin.H{"message": "Event not found."})
+		respondMessage(context, http.StatusNotFound, msgEventNotFound)
+		return
+	}
+
+	if err != nil {
+		respondMessage(context, http.StatusInternalServerError, msgFetchEventFailed)
 		return
 	}
 
 	err = event.DeleteEventById()
 
-	if errors.Is(err, sql.ErrNoRows) {
-		context.JSON(http.StatusNotFound, gin.H{"message": "Coult note delete the event."})
+	if err != nil {
+		respondMessage(context, http.StatusInternalServerError, msgDeleteEventFailed)
 		return
 	}
 
-	context.JSON(http.StatusOK, gin.H{"message": "Event deleted successfully!"})
+	respondMessage(context, http.StatusOK, msgEventDeleted)
 
 }
 
@@ -67,19 +73,19 @@ func updateEvent(context *gin.Context) {
 	eventId, err := strconv.ParseInt(context.Param("id"), 10, 64)
 
 	if err != nil {
-		context.JSON(http.StatusBadRequest, gin.H{"message": "Could not parse event ID."})
+		respondMessage(context, http.StatusBadRequest, msgInvalidEventID)
 		return
 	}
 
 	event, err := models.GetEventByID(eventId)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		context.JSON(http.StatusNotFound, gin.H{"message": "Event not found."})
+		respondMessage(context, http.StatusNotFound, msgEventNotFound)
 		return
 	}
 
 	if err != nil {
-		context.JSON(http.StatusInternalServerError, gin.H{"message": "Could not fetch event."})
+		respondMessage(context, http.StatusInternalServerError, msgFetchEventFailed)
 		return
 	}
 
@@ -87,7 +93,7 @@ func updateEvent(context *gin.Context) {
 	err = context.ShouldBindJSON(&updatedEvent)
 
 	if err != nil {
-		context.JSON(http.StatusBadRequest, gin.H{"message": "Could not parse event data."})
+		respondMessage(context, http.StatusBadRequest, msgInvalidRequestData)
 		return
 	}
 
@@ -96,11 +102,11 @@ func updateEvent(context *gin.Context) {
 	err = updatedEvent.UpdateEvent()
 
 	if err != nil {
-		context.JSON(http.StatusInternalServerError, gin.H{"message": "Could not update event."})
+		respondMessage(context, http.StatusInternalServerError, msgUpdateEventFailed)
 		return
 	}
 
-	context.JSON(http.StatusOK, gin.H{"message": "Event updated succsessfully!"})
+	respondMessage(context, http.StatusOK, msgEventUpdated)
 
 }
 
@@ -108,7 +114,7 @@ func getEvents(context *gin.Context) {
 
 	events, err := models.GetAllEvents()
 	if err != nil {
-		context.JSON(http.StatusInternalServerError, gin.H{"message": "Could not fetch events. Try again later."})
+		respondMessage(context, http.StatusInternalServerError, msgFetchEventsFailed)
 		return
 	}
 	context.JSON(http.StatusOK, events)
@@ -116,22 +122,34 @@ func getEvents(context *gin.Context) {
 
 func createEvent(context *gin.Context) {
 
-	var event models.Event
-	err := context.ShouldBindJSON(&event)
-
-	if err != nil {
-		context.JSON(http.StatusBadRequest, gin.H{"message": "Cound not parse request data."})
+	token := context.Request.Header.Get("Authorization")
+	if token == "" {
+		respondMessage(context, http.StatusUnauthorized, msgTokenRequired)
 		return
 	}
 
-	event.UserID = 1
+	userId,err := utils.VerifiToken(token)
+	if err != nil {
+		respondMessage(context, http.StatusUnauthorized, msgInvalidToken)
+		return
+	}
+
+	var event models.Event
+	err = context.ShouldBindJSON(&event)
+
+	if err != nil {
+		respondMessage(context, http.StatusBadRequest, msgInvalidRequestData)
+		return
+	}
+
+	event.UserID = userId
 
 	err = event.Save()
 
 	if err != nil {
-		context.JSON(http.StatusInternalServerError, gin.H{"message": "Cound not save the event to database. Try again later"})
+		respondMessage(context, http.StatusInternalServerError, msgCreateEventFailed)
 		return
 	}
-	context.JSON(http.StatusCreated, gin.H{"message": "Event created!", "event": event})
+	context.JSON(http.StatusCreated, gin.H{"message": msgEventCreated, "event": event})
 
 }

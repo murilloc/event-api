@@ -40,11 +40,11 @@ func (u *User) Save() error {
 	return err
 }
 
-func (u User) ValidateCredentials() error {
-	query := "SELECT password FROM users WHERE email = ?"
+func (u *User) ValidateCredentials() error {
+	query := "SELECT id, password FROM users WHERE email = ?"
 	row := db.DB.QueryRow(query, u.Email)
 	var retrievePassword string
-	err := row.Scan(&retrievePassword)
+	err := row.Scan(&u.ID,&retrievePassword)
 
 	if err != nil {
 		return errors.New("Invalid credentials, verify and try again.")
