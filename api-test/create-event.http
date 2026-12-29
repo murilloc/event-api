@@ -1,9 +1,9 @@
 POST http://localhost:8080/events
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6InVzZXIxQGV4YW1wbGUuY29tIiwiZXhwIjoxNzk4NTc4OTQwLCJ1c2VySWQiOjF9.11Xve9n_cO6hXSzaMwYwbc2DuijIajf69UnylxAnEy4
 content-type: application/json
-Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6InVzZXIxQGV4YW1wbGUuY29tIiwiZXhwIjoxNzk4NDk1MDA1LCJ1c2VySWQiOjF9.hL4R3uFXQZW1Xu5pYXRI97odbQJ0puUzmaUllxNjgPg
 
 {
-  "name": "Test Event 3 - secured",
+  "name": "Test Event 1 - secured",
   "description": "This is a sample event",
   "location": "Sample Location",
   "dateTime": "2026-12-21T13:53:00Z"

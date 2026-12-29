@@ -12,15 +12,15 @@ func signup(context *gin.Context) {
 	var user models.User
 	err := context.ShouldBindJSON(&user)
 	if err != nil {
-		respondMessage(context, http.StatusBadRequest, msgInvalidRequestData)
+		utils.RespondMessage(context, http.StatusBadRequest, utils.MsgInvalidRequestData)
 		return
 	}
 	err = user.Save()
 	if err != nil {
-		respondMessage(context, http.StatusInternalServerError, msgCreateUserFailed)
+		utils.RespondMessage(context, http.StatusInternalServerError, utils.MsgCreateUserFailed)
 		return
 	}
-	respondMessage(context, http.StatusCreated, msgUserCreated)
+	utils.RespondMessage(context, http.StatusCreated, utils.MsgUserCreated)
 }
 
 func login(context *gin.Context) {
@@ -28,21 +28,21 @@ func login(context *gin.Context) {
 
 	err := context.ShouldBindJSON(&user)
 	if err != nil {
-		respondMessage(context, http.StatusBadRequest, msgInvalidRequestData)
+		utils.RespondMessage(context, http.StatusBadRequest, utils.MsgInvalidRequestData)
 		return
 	}
 
 	err = user.ValidateCredentials()
 	if err != nil {
-		respondMessage(context, http.StatusUnauthorized, msgInvalidCredentials)
+		utils.RespondMessage(context, http.StatusUnauthorized, utils.MsgInvalidCredentials)
 		return
 	}
 
 	token, err := utils.GenerateToken(user.Email, user.ID)
 	if err != nil {
-		respondMessage(context, http.StatusInternalServerError, msgLoginFailed)
+		utils.RespondMessage(context, http.StatusInternalServerError, utils.MsgLoginFailed)
 		return
 	}
-	context.JSON(http.StatusOK, gin.H{"message": msgLoginSuccess, "token": token})
+	context.JSON(http.StatusOK, gin.H{"message": utils.MsgLoginSuccess, "token": token})
 
 }

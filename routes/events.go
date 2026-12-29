@@ -16,19 +16,19 @@ func getEvent(context *gin.Context) {
 	eventId, err := strconv.ParseInt(context.Param("id"), 10, 64)
 
 	if err != nil {
-		respondMessage(context, http.StatusBadRequest, msgInvalidEventID)
+		utils.RespondMessage(context, http.StatusBadRequest, utils.MsgInvalidEventID)
 		return
 	}
 
 	event, err := models.GetEventByID(eventId)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		respondMessage(context, http.StatusNotFound, msgEventNotFound)
+		utils.RespondMessage(context, http.StatusNotFound, utils.MsgEventNotFound)
 		return
 	}
 
 	if err != nil {
-		respondMessage(context, http.StatusInternalServerError, msgFetchEventFailed)
+		utils.RespondMessage(context, http.StatusInternalServerError, utils.MsgFetchEventFailed)
 		return
 	}
 
@@ -41,30 +41,36 @@ func deleteEvent(context *gin.Context) {
 	eventId, err := strconv.ParseInt(context.Param("id"), 10, 64)
 
 	if err != nil {
-		respondMessage(context, http.StatusBadRequest, msgInvalidEventID)
+		utils.RespondMessage(context, http.StatusBadRequest, utils.MsgInvalidEventID)
 		return
 	}
 
+	userId := context.GetInt64("userId")
 	event, err := models.GetEventByID(eventId)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		respondMessage(context, http.StatusNotFound, msgEventNotFound)
+		utils.RespondMessage(context, http.StatusNotFound, utils.MsgEventNotFound)
 		return
 	}
 
 	if err != nil {
-		respondMessage(context, http.StatusInternalServerError, msgFetchEventFailed)
+		utils.RespondMessage(context, http.StatusInternalServerError, utils.MsgFetchEventFailed)
+		return
+	}
+
+	if event.UserID != userId {
+		utils.RespondMessage(context, http.StatusUnauthorized, utils.MsgUnauthorizedDelete)
 		return
 	}
 
 	err = event.DeleteEventById()
 
 	if err != nil {
-		respondMessage(context, http.StatusInternalServerError, msgDeleteEventFailed)
+		utils.RespondMessage(context, http.StatusInternalServerError, utils.MsgDeleteEventFailed)
 		return
 	}
 
-	respondMessage(context, http.StatusOK, msgEventDeleted)
+	utils.RespondMessage(context, http.StatusOK, utils.MsgEventDeleted)
 
 }
 
@@ -73,19 +79,25 @@ func updateEvent(context *gin.Context) {
 	eventId, err := strconv.ParseInt(context.Param("id"), 10, 64)
 
 	if err != nil {
-		respondMessage(context, http.StatusBadRequest, msgInvalidEventID)
+		utils.RespondMessage(context, http.StatusBadRequest, utils.MsgInvalidEventID)
 		return
 	}
 
+	userId := context.GetInt64("userId")
 	event, err := models.GetEventByID(eventId)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		respondMessage(context, http.StatusNotFound, msgEventNotFound)
+		utils.RespondMessage(context, http.StatusNotFound, utils.MsgEventNotFound)
+		return
+	}
+
+	if event.UserID != userId {
+		utils.RespondMessage(context, http.StatusUnauthorized, utils.MsgUnauthorizedUpdate)
 		return
 	}
 
 	if err != nil {
-		respondMessage(context, http.StatusInternalServerError, msgFetchEventFailed)
+		utils.RespondMessage(context, http.StatusInternalServerError, utils.MsgFetchEventFailed)
 		return
 	}
 
@@ -93,7 +105,7 @@ func updateEvent(context *gin.Context) {
 	err = context.ShouldBindJSON(&updatedEvent)
 
 	if err != nil {
-		respondMessage(context, http.StatusBadRequest, msgInvalidRequestData)
+		utils.RespondMessage(context, http.StatusBadRequest, utils.MsgInvalidRequestData)
 		return
 	}
 
@@ -102,11 +114,11 @@ func updateEvent(context *gin.Context) {
 	err = updatedEvent.UpdateEvent()
 
 	if err != nil {
-		respondMessage(context, http.StatusInternalServerError, msgUpdateEventFailed)
+		utils.RespondMessage(context, http.StatusInternalServerError, utils.MsgUpdateEventFailed)
 		return
 	}
 
-	respondMessage(context, http.StatusOK, msgEventUpdated)
+	utils.RespondMessage(context, http.StatusOK, utils.MsgEventUpdated)
 
 }
 
@@ -114,7 +126,7 @@ func getEvents(context *gin.Context) {
 
 	events, err := models.GetAllEvents()
 	if err != nil {
-		respondMessage(context, http.StatusInternalServerError, msgFetchEventsFailed)
+		utils.RespondMessage(context, http.StatusInternalServerError, utils.MsgFetchEventsFailed)
 		return
 	}
 	context.JSON(http.StatusOK, events)
@@ -122,34 +134,24 @@ func getEvents(context *gin.Context) {
 
 func createEvent(context *gin.Context) {
 
-	token := context.Request.Header.Get("Authorization")
-	if token == "" {
-		respondMessage(context, http.StatusUnauthorized, msgTokenRequired)
-		return
-	}
-
-	userId,err := utils.VerifiToken(token)
-	if err != nil {
-		respondMessage(context, http.StatusUnauthorized, msgInvalidToken)
-		return
-	}
-
 	var event models.Event
-	err = context.ShouldBindJSON(&event)
+	err := context.ShouldBindJSON(&event)
 
 	if err != nil {
-		respondMessage(context, http.StatusBadRequest, msgInvalidRequestData)
+		utils.RespondMessage(context, http.StatusBadRequest, utils.MsgInvalidRequestData)
 		return
 	}
+
+	userId := context.GetInt64("userId")
 
 	event.UserID = userId
 
 	err = event.Save()
 
 	if err != nil {
-		respondMessage(context, http.StatusInternalServerError, msgCreateEventFailed)
+		utils.RespondMessage(context, http.StatusInternalServerError, utils.MsgCreateEventFailed)
 		return
 	}
-	context.JSON(http.StatusCreated, gin.H{"message": msgEventCreated, "event": event})
+	context.JSON(http.StatusCreated, gin.H{"message": utils.MsgEventCreated, "event": event})
 
 }
